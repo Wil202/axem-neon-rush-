@@ -1,0 +1,18 @@
+{
+  "name": "axem-neon-rush",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AXEM — NEON RUSH, jeu de course futuriste en un seul fichier HTML",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node tests/e2e.mjs",
+    "bot": "node build.mjs && node tests/bot.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/chakra-petch": "^6.0.2",
+    "@fontsource/kanit": "^6.0.2",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "three": "^0.188.0"
+  }
+}

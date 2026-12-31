@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#5a2bf0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Jeu de course futuriste en 3D, jouable dans le navigateur. Prenez une longueur d’avance.">
+<meta property="og:title" content="AXEM — NEON RUSH">
+<meta property="og:description" content="Trois zones, une moto, un record à battre. Prenez une longueur d’avance.">
+<meta property="og:image" content="https://wil202.github.io/axem-neon-rush/captures/accueil.jpg">
+<meta property="og:url" content="https://wil202.github.io/axem-neon-rush/">
+<meta name="twitter:card" content="summary_large_image">
+<title>AXEM — NEON RUSH</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -14 128 128'%3E%3Crect x='-14' y='-14' width='128' height='128' rx='26' fill='%235a2bf0'/%3E%3Cpath d='M8 100L62 0H92L38 100Z' fill='%23fff'/%3E%3Cpath d='M0 9H22L34 31M100 91H78L66 69' fill='none' stroke='%23ff8a5c' stroke-width='12'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body data-s="load">
+<canvas id="gl" aria-label="AXEM Neon Rush, jeu de course à moto"></canvas>
+<div id="scrim"></div>
+<div id="flash"></div>
+
+<section id="hud" class="scr">
+  <div id="touch"></div>
+  <div class="tl"><small>SCORE</small><strong id="sc">0</strong><div id="mul"><b id="mu">x1</b><span><i id="mt"></i></span></div></div>
+  <div class="tc"><b id="zn">AXEM CITY</b><div id="trk"><i></i><i></i><i></i></div></div>
+  <div class="tr"><div><small>MEILLEUR</small><b id="bs">0</b></div><button class="ic" data-a="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM14 4h4v16h-4z"/></svg></button></div>
+  <div class="bl"><div id="shl" aria-label="Boucliers"><i></i><i></i><i></i></div><div class="st"><p><small>DONNÉES</small><b id="fr">0</b></p><p><small>DISTANCE</small><b><span id="ds">0,00</span><em>km</em></b></p></div></div>
+  <div class="br"><svg viewBox="0 0 200 128" class="dial"><defs><linearGradient id="dg"><stop offset="0" stop-color="#8a5cff"/><stop offset=".6" stop-color="#25e6ff"/><stop offset="1" stop-color="#ff8a5c"/></linearGradient></defs><path d="M14 118A88 88 0 0 1 186 118" class="tk"/><path id="arc" d="M14 118A88 88 0 0 1 186 118"/></svg><div class="sp"><strong id="kmh">0</strong><small>KM/H</small></div><div class="bo"><small>BOOST</small><div id="segs"></div></div></div>
+  <button id="bbtn" aria-label="Boost"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><path id="barc" d="M50 6A44 44 0 1 1 49.9 6"/><path class="z" d="M55 20L30 55H47L43 80L70 43H53Z"/></svg><span>BOOST</span></button>
+  <div id="pops"></div><div id="gains"></div><div id="zones"></div><div id="toasts"></div><div id="hint"></div><div id="cnt"></div>
+</section>
+
+<section id="home" class="scr">
+  <header><div class="logo" data-word></div></header>
+  <div class="hero"><h1><span>NEON</span><span>RUSH</span></h1><p class="slo">Prenez une longueur d’avance.</p>
+    <nav><button class="pri" data-a="play" data-f><span>JOUER</span></button>
+    <div class="sec"><button data-a="help"><span>COMMENT JOUER</span></button><button data-a="scores"><span>MEILLEUR SCORE</span></button><button data-a="sound"><span data-snd>SON ACTIVÉ</span></button></div></nav></div>
+  <footer><div class="rec"><small>RECORD</small><b data-best>0</b></div><div class="gar"><small id="lmsg">LIVRÉE DE LA MOTO</small><div id="liv"></div></div></footer>
+</section>
+
+<section id="help" class="scr pan"><div class="card wide"><h2>Comment jouer</h2>
+  <div class="cols"><ul class="keys only-kb"><li><p><kbd>←</kbd><kbd>→</kbd></p><span>Changer de voie (ou <b>A</b> / <b>Q</b> et <b>D</b>)</span></li><li><p><kbd class="w">ESPACE</kbd></p><span>Maintenir pour le boost</span></li><li><p><kbd>↑</kbd><kbd>↓</kbd></p><span>Accélérer, ralentir (ou <b>W</b> / <b>Z</b> et <b>S</b>)</span></li><li><p><kbd class="w">ÉCHAP</kbd></p><span>Mettre en pause</span></li></ul>
+  <ul class="keys only-t"><li><p><kbd class="w">GLISSER</kbd></p><span>Changer de voie. Un toucher à gauche ou à droite fonctionne aussi.</span></li><li><p><kbd class="w">BOOST</kbd></p><span>Maintenir le bouton pour accélérer</span></li></ul>
+  <ul class="rules"><li><i class="d"></i><span><b>Fragments de données</b> Ils rapportent des points, rechargent le boost et tracent une voie sûre.</span></li><li><i class="c"></i><span><b>Cellules et portails</b> En orange : ils remplissent ou déclenchent le boost, qui double les points.</span></li><li><i class="n"></i><span><b>Dépassements</b> Déboîtez au dernier moment pour faire grimper le multiplicateur jusqu’à x8.</span></li><li><i class="s"></i><span><b>Trois boucliers</b> Chaque choc en consomme un. Une nouvelle zone en restaure un.</span></li></ul></div>
+  <div class="row"><button class="pri" data-a="play" data-f><span>JOUER</span></button><button data-a="back"><span>RETOUR</span></button></div></div></section>
+
+<section id="scores" class="scr pan"><div class="card wide"><h2>Meilleur score</h2><div class="big" data-best>0</div><div class="cols"><div><h3>Vos cinq meilleures courses</h3><ol id="top"></ol><div id="stats"></div></div><div><h3>Défis en cours <em data-chn></em></h3><ul class="chl" data-ch></ul></div></div><div class="row"><button class="pri" data-a="play"><span>JOUER</span></button><button data-a="back" data-f><span>RETOUR</span></button></div></div></section>
+
+<section id="pause" class="scr pan"><div class="card"><div class="emb" data-emb></div><h2>Pause</h2><ul class="chl" data-ch></ul><div class="stack"><button class="pri" data-a="resume" data-f><span>REPRENDRE</span></button><button data-a="restart"><span>RECOMMENCER</span></button><button data-a="home"><span>RETOUR À L’ACCUEIL</span></button><div class="row"><button data-a="sound"><span data-snd>SON ACTIVÉ</span></button><button data-a="quality"><span>QUALITÉ <b data-q>AUTO</b></span></button></div></div></div></section>
+
+<section id="over" class="scr pan"><div id="conf"></div><div class="card wide"><div class="ot"><div><p class="nr">NOUVEAU RECORD</p><h2 id="omsg"></h2><div class="big" id="osc">0</div><p class="bst">Meilleur score <b data-best>0</b></p></div><div class="gr"><b id="ogr">A</b><span id="ogn"></span></div></div>
+  <div class="res"><div><b id="od"></b><span>Distance</span></div><div><b id="of"></b><span>Fragments</span></div><div><b id="on"></b><span>Dépassements</span></div><div><b id="ov"></b><span>Vitesse max.</span></div></div><p id="oun" hidden></p><h3>Prochains défis <em data-chn></em></h3><ul class="chl" data-ch></ul>
+  <div class="row"><button class="pri" data-a="restart" data-f><span>REJOUER</span></button><button data-a="home"><span>ACCUEIL</span></button></div></div></section>
+
+<div id="load"><div class="lw" data-word></div><div class="lb"><i></i></div><p>Initialisation d’AXEM City</p></div>
+<script>/*JS*/</script>
+</body>
+</html>
