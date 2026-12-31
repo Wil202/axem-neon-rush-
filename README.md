@@ -2,7 +2,7 @@
 
 **Prenez une longueur d'avance.** Un jeu de course futuriste en 3D, jouable tout de suite dans le navigateur, sur ordinateur et sur téléphone.
 
-**[Jouer](https://wil202.github.io/axem-neon-rush/)** · **[Voir la démarche, étape par étape](https://wil202.github.io/axem-neon-rush/demarche.html)**
+**[Jouer](https://wil202.github.io/axem-neon-rush-/)** · **[Voir la démarche, étape par étape](https://wil202.github.io/axem-neon-rush-/demarche.html)**
 
 ![Écran d'accueil](captures/accueil.jpg)
 
