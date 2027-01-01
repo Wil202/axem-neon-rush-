@@ -22,7 +22,7 @@ export class Post {
   }
   size(w, h, samples) {
     this.dispose(); const o = { type: THREE.HalfFloatType, depthBuffer: false }; this.main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples }); this.mips = []; this.ups = []; let a = w >> 1, b = h >> 1;
-    for (let i = 0; i < 6 && b > 6 && a > 6; i++) { this.mips.push(new THREE.WebGLRenderTarget(a, b, o)); this.ups.push(new THREE.WebGLRenderTarget(a, b, o)); a >>= 1; b >>= 1; }
+    for (let i = 0; i < 6 && (i < 1 || b > 6 && a > 6); i++) { a = Math.max(1, a); b = Math.max(1, b); this.mips.push(new THREE.WebGLRenderTarget(a, b, o)); this.ups.push(new THREE.WebGLRenderTarget(a, b, o)); a >>= 1; b >>= 1; }
   }
   dispose() { this.main?.dispose(); (this.mips || []).concat(this.ups || []).forEach(t => t.dispose()); }
   pass(m, a, b, to) { m.uniforms.tA.value = a.texture; m.uniforms.tB.value = b ? b.texture : null; m.uniforms.px.value.set(1 / a.width, 1 / a.height); this.q.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }

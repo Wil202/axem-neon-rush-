@@ -32,7 +32,7 @@ async function boot() {
   city = new City(scene, tx); bar(.8); await wait();
   bikeMat = kitMaterial({}, 'kit'); kit = city.km; fx = new FX(scene); snd = new Sound(store.sound); post = new Post(R);
   vm = buildVehicles(); makeBike(); game = new Game(scene, { kit }, vm, hook); ui = new UI({ game, snd, store, touch, act, liveries: LIVERIES }); bar(.92); await wait();
-  level = store.quality === 'auto' ? (touch ? 1 : 2) : +store.quality; resize(); addEventListener('resize', resize); input(); setZone(0, 0); city.reset(0);
+  level = store.quality === 'auto' ? autoLevel() : +store.quality; resize(); addEventListener('resize', resize); input(); setZone(0, 0); city.reset(0);
   frame(performance.now(), true); bar(1); await wait(); await wait(); $('#load').classList.add('off'); setTimeout(() => $('#load').remove(), 900); ui.show('home'); last = performance.now(); requestAnimationFrame(frame);
 }
 
@@ -62,13 +62,24 @@ function setZone(dist, dt) {
 // ---------- Rendu ----------
 const QN = [{ pr: .8, s: 0, r: 0 }, { pr: 1.25, s: 2, r: 0 }, { pr: 1.5, s: 4, r: 1 }];
 function resize() {
-  W = innerWidth; H = innerHeight; const q = QN[level]; let pr = Math.min(devicePixelRatio || 1, q.pr) * scale; const mx = [1.1e6, 2.1e6, 3.4e6][level]; pr = Math.min(pr, Math.sqrt(mx / (W * H))); R.setPixelRatio(pr); R.setSize(W, H, false); const w = Math.max(2, W * pr | 0), h = Math.max(2, H * pr | 0);
+  W = innerWidth || 1280; H = innerHeight || 720; const q = QN[level]; let pr = Math.min(devicePixelRatio || 1, q.pr) * scale; const mx = [1.1e6, 2.1e6, 3.4e6][level]; pr = Math.min(pr, Math.sqrt(mx / (W * H))); R.setPixelRatio(pr); R.setSize(W, H, false); const w = Math.max(2, W * pr | 0), h = Math.max(2, H * pr | 0);
   post.size(w, h, q.s); U.uRes.value.set(w, h); post.f.uAsp.value = W / H; reflRT?.dispose(); reflRT = null; RU.uReflOn.value = q.r;
   if (q.r) { reflRT = new THREE.WebGLRenderTarget(w >> 1, h >> 1, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); RU.uRefl.value = reflRT.texture; } else RU.uRefl.value = null;
   fx.pts.material.uniforms.uH.value = h * .9; cam.aspect = W / H; ui?.layout();
 }
-const quality = { t: 0, n: 0, bad: 0 };
-function adapt(rdt) { if (store.quality !== 'auto' || document.hidden) return; quality.t += rdt; quality.n++; if (quality.t < 1.6) return; const ms = quality.t / quality.n * 1000; quality.t = quality.n = 0; if (ms > 21.5) quality.bad++; else quality.bad = 0; if (quality.bad >= 2) { quality.bad = 0; if (scale > .75) scale -= .15; else if (level > 0) { level--; scale = 1; } else return; resize(); } }
+const quality = { t: 0, n: 0, bad: 0, skip: 1 };
+function adapt(rdt) {
+  if (store.quality !== 'auto' || document.hidden || !innerWidth) return; quality.t += rdt; quality.n++; if (quality.t < 1) return;
+  const ms = quality.t / quality.n * 1000; quality.t = quality.n = 0; if (quality.skip > 0) { quality.skip--; return; } // on ignore la mesure qui suit un réglage
+  quality.bad = ms > 21.5 ? quality.bad + 1 : 0; if (ms < 32 && quality.bad < 2) return; quality.bad = 0;
+  if (ms > 32 && level > 0) { level--; scale = 1; } else if (scale > .6) scale -= .15; else if (level > 0) { level--; scale = 1; } else return;
+  quality.skip = 1; store.auto = { level, scale }; save(); resize();
+}
+// Point de départ du mode automatique : dernier réglage stable, sinon selon la carte graphique
+function autoLevel() {
+  if (store.auto) { scale = store.auto.scale; return store.auto.level; } let n = ''; try { const g = R.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); n = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch (e) { }
+  return touch || /Intel(?!.*(Arc|Iris Xe))|Mali|Adreno|SwiftShader|llvmpipe/i.test(n) ? 1 : 2;
+}
 
 const cp = V(), cl = V(), mp = V(), ml = V(), tmp = V(), M = new THREE.Matrix4(); let fov = 65, shake = 0, swoop = 1, roll = 0, orbit = .6, fade = 0, wheelRot = 0, headKick = 0;
 function camera(dt) {
@@ -157,7 +168,7 @@ function act(a, v) {
     case 'home': clearTimeout(cd); fade = 1; snd.pauseAll(false); game.reset('menu'); city.reset(0); fx.hist.length = 0; ui.hud(false); ui.show('home'); break;
     case 'help': case 'scores': ui.show(a); break; case 'back': ui.show('home'); break;
     case 'sound': store.sound = !store.sound; snd.set(store.sound); save(); ui.refresh(); if (store.sound) snd.play('ui'); break;
-    case 'quality': { const o = ['auto', '2', '1', '0']; store.quality = o[(o.indexOf(String(store.quality)) + 1) % 4]; level = store.quality === 'auto' ? (touch ? 1 : 2) : +store.quality; scale = 1; save(); resize(); dirty = 1; ui.refresh(); break; }
+    case 'quality': { const o = ['auto', '2', '1', '0']; store.quality = o[(o.indexOf(String(store.quality)) + 1) % 4]; scale = 1; store.auto = null; level = store.quality === 'auto' ? autoLevel() : +store.quality; save(); resize(); dirty = 1; ui.refresh(); break; }
     case 'livery': if (LIVERIES[v].need <= store.best) { store.livery = +v; save(); makeBike(); fx.shock(game.x, 1, LIVERIES[v].l); ui.refresh(); } else ui.lock(LIVERIES[v]); break;
   }
 }
@@ -183,4 +194,4 @@ function input() {
 }
 if (__DEV__) window.AX = { get g() { return game; }, get R() { return R; }, step, render, act, get ui() { return ui; }, get fx() { return fx; }, setLevel(l) { level = l; store.quality = String(l); resize(); }, get cam() { return cam; }, get city() { return city; }, trackAt, store, snd: () => snd, get scene() { return scene; }, freeze: f => { frozen = f; } };
 let frozen = false;
-boot();
+boot().catch(e => { console.error(e); const l = $('#load'); if (l) { l.classList.add('err'); $('#load p').textContent = 'Le chargement a été interrompu. Rechargez la page pour relancer AXEM City.'; } });
